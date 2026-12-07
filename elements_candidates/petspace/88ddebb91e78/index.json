@@ -1,0 +1,230 @@
+{
+  "app": "petspace",
+  "session_id": "88ddebb91e78",
+  "created_at": "2026-11-03T14:41:49",
+  "screen": "screen.png",
+  "count": 13,
+  "candidates": [
+    {
+      "name": "calendar_app",
+      "description": "屏幕顶部中央白色方块，显示日期“星期二3”，为日历应用入口",
+      "page": "home",
+      "box": [
+        525,
+        75,
+        695,
+        171
+      ],
+      "image": "crops/calendar_app.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "weather_app",
+      "description": "屏幕右上角蓝色云朵图标，显示温度“16℃”，为天气应用入口",
+      "page": "home",
+      "box": [
+        760,
+        75,
+        930,
+        171
+      ],
+      "image": "crops/weather_app.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "note_app",
+      "description": "屏幕中部偏右白色方块，带黄色“N”图标，为原子笔记应用入口",
+      "page": "home",
+      "box": [
+        525,
+        180,
+        695,
+        276
+      ],
+      "image": "crops/note_app.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "health_app",
+      "description": "屏幕右中部绿色心形图标，为vivo健康应用入口",
+      "page": "home",
+      "box": [
+        760,
+        180,
+        930,
+        276
+      ],
+      "image": "crops/health_app.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "app_store",
+      "description": "屏幕中部偏右蓝色购物袋图标，带红色“19”角标，为应用商店入口",
+      "page": "home",
+      "box": [
+        525,
+        275,
+        695,
+        371
+      ],
+      "image": "crops/app_store.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "clock_app",
+      "description": "屏幕右中部白色时钟图标，为闹钟时钟应用入口",
+      "page": "home",
+      "box": [
+        760,
+        275,
+        930,
+        371
+      ],
+      "image": "crops/clock_app.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "vivo_website",
+      "description": "屏幕中部偏右红色“vivo”图标，带红色“1”角标，为vivo官网入口",
+      "page": "home",
+      "box": [
+        525,
+        370,
+        695,
+        466
+      ],
+      "image": "crops/vivo_website.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "music_app",
+      "description": "屏幕右中部红色音符图标，为音乐应用入口",
+      "page": "home",
+      "box": [
+        760,
+        370,
+        930,
+        466
+      ],
+      "image": "crops/music_app.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "settings_app",
+      "description": "屏幕中部偏右灰色齿轮图标，为设置应用入口",
+      "page": "home",
+      "box": [
+        525,
+        465,
+        695,
+        561
+      ],
+      "image": "crops/settings_app.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "phone_app",
+      "description": "屏幕底部左侧绿色电话图标，为电话应用入口",
+      "page": "home",
+      "box": [
+        68,
+        885,
+        238,
+        971
+      ],
+      "image": "crops/phone_app.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "messages_app",
+      "description": "屏幕底部中间蓝色对话气泡图标，带红色“1”角标，为消息应用入口",
+      "page": "home",
+      "box": [
+        298,
+        885,
+        468,
+        971
+      ],
+      "image": "crops/messages_app.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "camera_app",
+      "description": "屏幕底部右侧白色相机图标，为相机应用入口",
+      "page": "home",
+      "box": [
+        760,
+        885,
+        930,
+        971
+      ],
+      "image": "crops/camera_app.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "home_avatar",
+      "description": "底部导航栏中的‘我的’图标，代表用户个人中心",
+      "page": "",
+      "box": [
+        772,
+        902,
+        948,
+        993
+      ],
+      "image": "crops/home_avatar.png",
+      "confidence": 0.95,
+      "source": "vl-locate",
+      "tags": [
+        "ai-healed"
+      ]
+    }
+  ]
+}

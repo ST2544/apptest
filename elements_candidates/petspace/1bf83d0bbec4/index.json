@@ -1,0 +1,60 @@
+{
+  "app": "petspace",
+  "session_id": "1bf83d0bbec4",
+  "created_at": "2026-11-03T13:15:59",
+  "screen": "screen.png",
+  "count": 3,
+  "candidates": [
+    {
+      "name": "desktop_petspace",
+      "description": "桌面上的 PetSpace 图标",
+      "page": "",
+      "box": [
+        392,
+        692,
+        708,
+        1008
+      ],
+      "image": "crops/desktop_petspace.png",
+      "confidence": 0.93,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "tab_recommend",
+      "description": "首页底部「推荐」Tab",
+      "page": "",
+      "box": [
+        72,
+        1772,
+        308,
+        1888
+      ],
+      "image": "crops/tab_recommend.png",
+      "confidence": 0.88,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "home_plus",
+      "description": "首页右上角发布入口",
+      "page": "",
+      "box": [
+        892,
+        142,
+        1038,
+        288
+      ],
+      "image": "crops/home_plus.png",
+      "confidence": 0.81,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    }
+  ]
+}

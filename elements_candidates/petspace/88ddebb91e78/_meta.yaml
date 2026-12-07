@@ -1,0 +1,67 @@
+default_threshold: 0.82
+elements:
+  calendar_app:
+    description: 屏幕顶部中央白色方块，显示日期“星期二3”，为日历应用入口
+    page: home
+    tags:
+    - ai-candidate
+  weather_app:
+    description: 屏幕右上角蓝色云朵图标，显示温度“16℃”，为天气应用入口
+    page: home
+    tags:
+    - ai-candidate
+  note_app:
+    description: 屏幕中部偏右白色方块，带黄色“N”图标，为原子笔记应用入口
+    page: home
+    tags:
+    - ai-candidate
+  health_app:
+    description: 屏幕右中部绿色心形图标，为vivo健康应用入口
+    page: home
+    tags:
+    - ai-candidate
+  app_store:
+    description: 屏幕中部偏右蓝色购物袋图标，带红色“19”角标，为应用商店入口
+    page: home
+    tags:
+    - ai-candidate
+  clock_app:
+    description: 屏幕右中部白色时钟图标，为闹钟时钟应用入口
+    page: home
+    tags:
+    - ai-candidate
+  vivo_website:
+    description: 屏幕中部偏右红色“vivo”图标，带红色“1”角标，为vivo官网入口
+    page: home
+    tags:
+    - ai-candidate
+  music_app:
+    description: 屏幕右中部红色音符图标，为音乐应用入口
+    page: home
+    tags:
+    - ai-candidate
+  settings_app:
+    description: 屏幕中部偏右灰色齿轮图标，为设置应用入口
+    page: home
+    tags:
+    - ai-candidate
+  phone_app:
+    description: 屏幕底部左侧绿色电话图标，为电话应用入口
+    page: home
+    tags:
+    - ai-candidate
+  messages_app:
+    description: 屏幕底部中间蓝色对话气泡图标，带红色“1”角标，为消息应用入口
+    page: home
+    tags:
+    - ai-candidate
+  camera_app:
+    description: 屏幕底部右侧白色相机图标，为相机应用入口
+    page: home
+    tags:
+    - ai-candidate
+  home_avatar:
+    description: 底部导航栏中的‘我的’图标，代表用户个人中心
+    page: ''
+    tags:
+    - ai-healed

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "apptest"
+version = "0.2.0"
+description = "内部 Android 真机自动化测试平台（阶段 0-1：单机自动化 + 内置图标库 CV 识别 + 用例执行引擎 + 报告；阶段 2：AI Agent + VL 元素候选库 + 录屏日志产物）"
+requires-python = ">=3.10"
+dependencies = [
+  "airtest>=1.4.0",
+  "opencv-python>=4.6",
+  "numpy>=1.24",
+  "PyYAML>=6.0",
+  "Pillow>=9.0",
+  "loguru>=0.7",
+]
+
+[project.optional-dependencies]
+# 阶段 5 Web 后台
+web = ["fastapi>=0.110", "uvicorn[standard]>=0.27"]
+# 阶段 2 AI Agent
+vl = ["openai>=1.30", "httpx>=0.27"]
+
+[project.scripts]
+apptest = "apptest.cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["apptest*"]

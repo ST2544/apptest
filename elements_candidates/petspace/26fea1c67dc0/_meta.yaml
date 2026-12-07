@@ -1,0 +1,7 @@
+default_threshold: 0.82
+elements:
+  publish_btn:
+    description: 右上角蓝色圆形加号
+    page: ''
+    tags:
+    - ai-healed

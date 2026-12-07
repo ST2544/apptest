@@ -1,0 +1,37 @@
+default_threshold: 0.82
+elements:
+  publish_btn:
+    description: 底部黑色圆角矩形按钮，白色“发布”文字，用于提交动态内容
+    page: publish
+    tags:
+    - ai-candidate
+  text_input_1:
+    description: 顶部左侧白色圆角矩形按钮，蓝色铅笔图标和“写文字”文字，用于切换文字输入模式
+    page: publish
+    tags:
+    - ai-candidate
+  text_input_2:
+    description: 顶部右侧灰色圆角矩形按钮，摄像机图标和“图文/视频”文字，用于切换图文或视频输入模式
+    page: publish
+    tags:
+    - ai-candidate
+  hashtag_1:
+    description: 中部横向排列的浅灰色圆角矩形标签，包含“#邪恶狗狗操作”文字，用于添加话题标签
+    page: publish
+    tags:
+    - ai-candidate
+  hashtag_2:
+    description: 中部横向排列的浅灰色圆角矩形标签，包含“#你们喜欢什么狗粮？”文字，用于添加话题标签
+    page: publish
+    tags:
+    - ai-candidate
+  location_btn:
+    description: 中部“你在哪里”按钮，带定位图标，用于选择地理位置
+    page: publish
+    tags:
+    - ai-candidate
+  privacy_btn:
+    description: 中部“权限管理”按钮，带钥匙图标，用于设置发布可见性
+    page: publish
+    tags:
+    - ai-candidate

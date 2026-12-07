@@ -1,0 +1,35 @@
+# PetSpace 元素库（图标全部截自真机录屏，分辨率 720x1600）
+# 来源：Screenrecording_20261030_154836.mp4
+
+default_threshold: 0.82
+
+elements:
+  desktop_petspace:
+    description: 桌面上的 PetSpace App 图标（狗狗头像）
+    page: launcher
+    tags: [entry]
+  home_plus:
+    description: 社区首页右上角「+」发布入口（蓝色圆形）
+    page: home
+    tags: [publish]
+  publish_title_bar:
+    description: 发布动态页标题「发布动态」，进入发布页的断言依据
+    page: publish
+    tags: [assert]
+  title_field:
+    description: 标题输入框占位文案「添加标题」
+    page: publish
+    tags: [input]
+  body_field:
+    description: 正文输入框占位文案「和大家分享你的故事、想法或问题…」
+    page: publish
+    tags: [input]
+  publish_btn:
+    description: 底部「发布」按钮（黑色态，需已输入内容后出现）
+    page: publish
+    tags: [publish]
+    threshold: 0.88
+  tab_recommend:
+    description: 社区首页「推荐」Tab，发布成功返回首页的断言依据
+    page: home
+    tags: [assert]

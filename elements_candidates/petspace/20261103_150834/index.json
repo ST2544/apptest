@@ -1,0 +1,128 @@
+{
+  "app": "petspace",
+  "session_id": "20261103_150834",
+  "created_at": "2026-11-03T15:08:59",
+  "screen": "screen.png",
+  "count": 7,
+  "candidates": [
+    {
+      "name": "publish_btn",
+      "description": "底部黑色圆角矩形按钮，白色“发布”文字，用于提交动态内容",
+      "page": "publish",
+      "box": [
+        76,
+        2590,
+        1184,
+        2774
+      ],
+      "image": "crops/publish_btn.png",
+      "confidence": 0.95,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "text_input_1",
+      "description": "顶部左侧白色圆角矩形按钮，蓝色铅笔图标和“写文字”文字，用于切换文字输入模式",
+      "page": "publish",
+      "box": [
+        76,
+        317,
+        638,
+        512
+      ],
+      "image": "crops/text_input_1.png",
+      "confidence": 0.92,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "text_input_2",
+      "description": "顶部右侧灰色圆角矩形按钮，摄像机图标和“图文/视频”文字，用于切换图文或视频输入模式",
+      "page": "publish",
+      "box": [
+        622,
+        317,
+        1184,
+        512
+      ],
+      "image": "crops/text_input_2.png",
+      "confidence": 0.92,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "hashtag_1",
+      "description": "中部横向排列的浅灰色圆角矩形标签，包含“#邪恶狗狗操作”文字，用于添加话题标签",
+      "page": "publish",
+      "box": [
+        102,
+        1532,
+        525,
+        1677
+      ],
+      "image": "crops/hashtag_1.png",
+      "confidence": 0.88,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "hashtag_2",
+      "description": "中部横向排列的浅灰色圆角矩形标签，包含“#你们喜欢什么狗粮？”文字，用于添加话题标签",
+      "page": "publish",
+      "box": [
+        534,
+        1532,
+        1104,
+        1677
+      ],
+      "image": "crops/hashtag_2.png",
+      "confidence": 0.88,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "location_btn",
+      "description": "中部“你在哪里”按钮，带定位图标，用于选择地理位置",
+      "page": "publish",
+      "box": [
+        102,
+        1770,
+        1158,
+        1898
+      ],
+      "image": "crops/location_btn.png",
+      "confidence": 0.85,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    },
+    {
+      "name": "privacy_btn",
+      "description": "中部“权限管理”按钮，带钥匙图标，用于设置发布可见性",
+      "page": "publish",
+      "box": [
+        102,
+        1980,
+        1158,
+        2102
+      ],
+      "image": "crops/privacy_btn.png",
+      "confidence": 0.85,
+      "source": "vl",
+      "tags": [
+        "ai-candidate"
+      ]
+    }
+  ]
+}

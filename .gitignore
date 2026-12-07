@@ -1,0 +1,23 @@
+# 运行产物
+runs/
+*.log
+
+# 本地配置
+.env
+.env.local
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

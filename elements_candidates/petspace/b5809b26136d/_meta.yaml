@@ -1,0 +1,47 @@
+default_threshold: 0.82
+elements:
+  back_btn:
+    description: 左上角黑色返回箭头，返回上一页面
+    page: unknown
+    tags:
+    - ai-candidate
+  text_input_1:
+    description: 顶部左侧带蓝色铅笔图标的「写文字」按钮，用于切换文字输入模式
+    page: unknown
+    tags:
+    - ai-candidate
+  media_btn:
+    description: 顶部右侧带摄像机图标的「图文/视频」按钮，用于切换媒体上传模式
+    page: unknown
+    tags:
+    - ai-candidate
+  publish_btn:
+    description: 底部黑色圆角矩形「发布」按钮，点击后提交动态内容
+    page: unknown
+    tags:
+    - ai-candidate
+  location_btn:
+    description: 「你在哪里」带定位图标的按钮，点击可选择地理位置
+    page: unknown
+    tags:
+    - ai-candidate
+  hashtag_1:
+    description: 标签按钮「#邪恶狗狗操作」，点击可添加至动态内容
+    page: unknown
+    tags:
+    - ai-candidate
+  hashtag_2:
+    description: 标签按钮「#你们喜欢什么狗粮？」，点击可添加至动态内容
+    page: unknown
+    tags:
+    - ai-candidate
+  privacy_btn:
+    description: 「权限管理」带钥匙图标的按钮，点击可设置内容可见范围
+    page: unknown
+    tags:
+    - ai-candidate
+  desktop_petspace:
+    description: 右上角蓝色圆形加号
+    page: ''
+    tags:
+    - ai-healed

@@ -1,0 +1,17 @@
+default_threshold: 0.82
+elements:
+  desktop_petspace:
+    description: 桌面上的 PetSpace 图标
+    page: ''
+    tags:
+    - ai-candidate
+  tab_recommend:
+    description: 首页底部「推荐」Tab
+    page: ''
+    tags:
+    - ai-candidate
+  home_plus:
+    description: 首页右上角发布入口
+    page: ''
+    tags:
+    - ai-candidate

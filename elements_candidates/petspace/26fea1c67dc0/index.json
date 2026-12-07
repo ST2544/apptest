@@ -1,0 +1,26 @@
+{
+  "app": "petspace",
+  "session_id": "26fea1c67dc0",
+  "created_at": "2026-11-03T14:32:25",
+  "screen": "screen.png",
+  "count": 1,
+  "candidates": [
+    {
+      "name": "publish_btn",
+      "description": "右上角蓝色圆形加号",
+      "page": "",
+      "box": [
+        72,
+        692,
+        248,
+        788
+      ],
+      "image": "crops/publish_btn.png",
+      "confidence": 0.98,
+      "source": "vl-locate",
+      "tags": [
+        "ai-healed"
+      ]
+    }
+  ]
+}
