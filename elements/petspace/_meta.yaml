@@ -33,3 +33,17 @@ elements:
     description: 社区首页「推荐」Tab，发布成功返回首页的断言依据
     page: home
     tags: [assert]
+  search_btn:
+    description: 
+      首页搜索入口按钮。
+      目录下两张模板：
+      - search_btn_F.png：纯放大镜图标模板
+      - search_btn_text.png：带“搜索”文字的搜索框模板
+    page: home
+    tags: [entry]
+    threshold: 0.7
+  search_result_card:
+    description: 搜索结果帖子卡片，搜索结果页断言、滑动参照
+    page: search
+    tags: [assert, scroll_target]
+  

@@ -4,16 +4,18 @@
     elements/
       <app_key>/
         _meta.yaml            # 该 App 的元素元数据
-        login_btn.png
-        search_icon.png
+        login_btn.png         # 单形态元素
+        close_ad/             # 多形态元素（目录名即元素名）
+          01_white_x.png
+          02_circle_x.png
         ...
 
 注册表负责：
-1. 扫描目录，找出所有图片文件（png/jpg/jpeg/bmp）。
+1. 扫描目录，找出所有单图文件与多形态子目录中的图片（png/jpg/jpeg/bmp/webp）。
 2. 合并 _meta.yaml 中的元数据（描述、阈值覆盖、点击偏移、是否必现）。
 3. 提供按「元素名」或「app_key/元素名」查询。
 
-元素名 = 去掉扩展名的文件名。例如 login_btn.png -> login_btn
+元素名 = 去掉扩展名的文件名 或 子目录名。例如 login_btn.png -> login_btn；close_ad/ -> close_ad
 元数据全部可选，没有也能用，保证新人上手零配置。
 """
 
@@ -38,6 +40,8 @@ class Element:
     name: str
     app: str
     image_path: Path
+    # 多形态模板列表（单图时默认包含 [image_path]，多图时按文件名排序）
+    image_paths: list[Path] = field(default_factory=list)
     # 元素说明，给人和阶段 2 的 LLM 看
     description: str = ""
     # 覆盖全局阈值
@@ -53,6 +57,10 @@ class Element:
     # 业务标签，便于用例分组
     tags: list[str] = field(default_factory=list)
 
+    def __post_init__(self) -> None:
+        if not self.image_paths:
+            self.image_paths = [self.image_path]
+
     @property
     def key(self) -> str:
         return f"{self.app}/{self.name}"
@@ -63,6 +71,7 @@ class Element:
             "app": self.app,
             "key": self.key,
             "image": str(self.image_path),
+            "images": [str(p) for p in self.image_paths],
             "description": self.description,
             "threshold": self.threshold,
             "page": self.page,
@@ -93,38 +102,48 @@ class ElementRegistry:
             meta_elements: dict[str, dict[str, Any]] = meta.get("elements", {}) or {}
             meta_threshold = meta.get("default_threshold")
 
-            for img in sorted(app_dir.iterdir()):
-                if img.is_file() and img.suffix.lower() in IMAGE_SUFFIXES:
-                    name = img.stem
-                    m = meta_elements.get(name, {}) or {}
-                    offset = m.get("tap_offset") or [0, 0]
-                    el = Element(
-                        name=name,
-                        app=app_dir.name,
-                        image_path=img,
-                        description=m.get("description", "") or meta.get("description", ""),
-                        threshold=m.get("threshold", meta_threshold),
-                        tap_offset=(int(offset[0]), int(offset[1])),
-                        multi_scale=m.get("multi_scale"),
-                        grayscale=m.get("grayscale"),
-                        page=m.get("page", ""),
-                        tags=list(m.get("tags") or []),
+            # 归并单图文件与多形态子目录：element_name -> [Path, ...]
+            grouped_images: dict[str, list[Path]] = {}
+            for entry in sorted(app_dir.iterdir()):
+                if entry.is_file() and entry.suffix.lower() in IMAGE_SUFFIXES:
+                    grouped_images.setdefault(entry.stem, []).append(entry)
+                elif entry.is_dir() and not entry.name.startswith((".", "_")):
+                    sub_imgs = sorted(
+                        p for p in entry.iterdir()
+                        if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
                     )
-                    self._elements[el.key] = el
-                    # 无前缀别名：同名元素跨 app 冲突时保留先加载的，并记警告
-                    if name in self._elements:
-                        log.debug(
-                            "元素短名冲突，已保留先加载者",
-                            ctx={"name": name, "kept": self._elements[name].key, "skipped": el.key},
-                        )
-                    else:
-                        self._elements[name] = el
+                    if sub_imgs:
+                        grouped_images.setdefault(entry.name, []).extend(sub_imgs)
+
+            for name, imgs in grouped_images.items():
+                m = meta_elements.get(name, {}) or {}
+                offset = m.get("tap_offset") or [0, 0]
+                el = Element(
+                    name=name,
+                    app=app_dir.name,
+                    image_path=imgs[0],
+                    image_paths=imgs,
+                    description=m.get("description", "") or meta.get("description", ""),
+                    threshold=m.get("threshold", meta_threshold),
+                    tap_offset=(int(offset[0]), int(offset[1])),
+                    multi_scale=m.get("multi_scale"),
+                    grayscale=m.get("grayscale"),
+                    page=m.get("page", ""),
+                    tags=list(m.get("tags") or []),
+                )
+                self._elements[el.key] = el
+                # 无前缀别名：同名元素跨 app 冲突时保留先加载的，并记警告
+                if name in self._elements:
+                    log.debug(
+                        "元素短名冲突，已保留先加载者",
+                        ctx={"name": name, "kept": self._elements[name].key, "skipped": el.key},
+                    )
+                else:
+                    self._elements[name] = el
 
             # _meta.yaml 里声明了但缺图的条目，明确提示，避免用例跑起来才发现
             for name, m in meta_elements.items():
-                if not (app_dir / f"{name}.png").exists() and not any(
-                    (app_dir / f"{name}{s}").exists() for s in IMAGE_SUFFIXES
-                ):
+                if name not in grouped_images:
                     if (m or {}).get("optional"):
                         continue
                     log.warning(

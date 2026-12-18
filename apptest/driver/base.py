@@ -1,11 +1,9 @@
 """设备抽象层。
 
-设计：Driver 是接口，所有动作都收敛到这里。
-- AndroidAirtestDriver：真机（Airtest + adb）
-- MockDriver：无设备环境 / CI 单测 / 阶段 2 之前的功能验证
-
-上层（vision / runner）只依赖 Driver 接口，不关心底层是 Airtest 还是别的东西，
-将来换 uiautomator2、Appium 或接入 iOS 时只需新增一个实现。
+本次改造要点：
+1. 在 Driver 基类补充 L1 UI 树导出 (`dump_hierarchy`)、当前页面 (`current_activity`)、
+   日志采集 (`capture_logcat`)、数据清理 (`clear_app_data`)、DeepLink 直达 (`open_deeplink`)；
+2. MockDriver 同步实现上述能力，支持无真机 CI 环境下全链路单测。
 """
 
 from __future__ import annotations
@@ -80,10 +78,24 @@ class Driver(ABC):
     # ---------- 感知 ----------
     @abstractmethod
     def screenshot(self, save_path: str | Path | None = None) -> Path:
-        """截图。返回落盘路径（调用方负责目录）。"""
+        """截图。返回落盘路径 (调用方负责目录)。"""
 
     @abstractmethod
     def window_size(self) -> tuple[int, int]: ...
+
+    # ---------- UI 树与现场诊断 (提供安全默认实现，真机驱动覆盖) ----------
+
+    def dump_hierarchy(self) -> str:
+        """导出当前页面 UI 控件树 XML。"""
+        raise DeviceError("当前驱动不支持 UI 树导出")
+
+    def current_activity(self) -> str:
+        """返回当前前台 Activity/Window 标识。"""
+        return ""
+
+    def capture_logcat(self, lines: int = 200) -> str:
+        """采集最近 N 行设备日志，用于失败现场排查。"""
+        return ""
 
     # ---------- 动作 ----------
     @abstractmethod
@@ -124,7 +136,15 @@ class Driver(ABC):
     @abstractmethod
     def stop_app(self, package: str) -> None: ...
 
-    # ---------- 录屏（默认不支持，真机驱动覆盖） ----------
+    def clear_app_data(self, package: str) -> None:
+        """清理应用本地数据与缓存，保证用例间状态隔离。"""
+        raise DeviceError("当前驱动不支持清理应用数据")
+
+    def open_deeplink(self, uri: str, package: str | None = None) -> None:
+        """通过 DeepLink / Scheme 直达目标页面，跳过冗长前置导航。"""
+        raise DeviceError("当前驱动不支持 DeepLink 跳转")
+
+    # ---------- 录屏 (默认不支持，真机驱动覆盖) ----------
 
     def start_recording(self, limit_s: int = 180, bitrate: str = "4M") -> None:
         raise DeviceError("当前驱动不支持录屏")
@@ -142,11 +162,7 @@ class Driver(ABC):
 
 
 class MockDriver(Driver):
-    """无真机时使用的假驱动。
-
-    行为：维护一个可配置的“已注册元素”集合，screenshot 返回纯色图，
-    这样阶段 0-1 的用例、报告、CLI 全链路能在任何机器/CI 上跑通。
-    """
+    """无真机时使用的假驱动。"""
 
     def __init__(
         self,
@@ -154,6 +170,7 @@ class MockDriver(Driver):
         size: tuple[int, int] = (1080, 1920),
         *,
         icons: list[Path] | None = None,
+        mock_xml: str = "",
     ) -> None:
         self.info = DeviceInfo(
             serial=serial,
@@ -164,12 +181,13 @@ class MockDriver(Driver):
             extra={"mock": True},
         )
         self._size = size
-        # mock 屏幕上贴的图标（模拟 App 界面），让 CV 匹配全链路可验证
         self._icons = list(icons or [])
+        self._mock_xml = mock_xml
         self._connected = False
         self.actions: list[dict[str, Any]] = []
         self._installed: set[str] = set()
         self._current_app: str | None = None
+        self._current_activity: str = "com.example.mock/.MainActivity"
         self._screen_color = (245, 245, 245)
 
     def connect(self) -> None:
@@ -177,6 +195,21 @@ class MockDriver(Driver):
 
     def close(self) -> None:
         self._connected = False
+
+    def set_mock_xml(self, xml_text: str) -> None:
+        self._mock_xml = xml_text
+
+    def dump_hierarchy(self) -> str:
+        self._require_connected()
+        return self._mock_xml
+
+    def current_activity(self) -> str:
+        self._require_connected()
+        return self._current_activity
+
+    def capture_logcat(self, lines: int = 200) -> str:
+        self._require_connected()
+        return f"mock logcat (last {lines} lines)\napp={self._current_app}"
 
     def screenshot(self, save_path: str | Path | None = None) -> Path:
         self._require_connected()
@@ -188,10 +221,13 @@ class MockDriver(Driver):
         p.parent.mkdir(parents=True, exist_ok=True)
         img = Image.new("RGB", self._size, self._screen_color)
         d = ImageDraw.Draw(img)
-        d.text((20, 20), f"MOCK {self.info.resolution[0]}x{self.info.resolution[1]}", fill=(30, 30, 30))
+        d.text(
+            (20, 20),
+            f"MOCK {self.info.resolution[0]}x{self.info.resolution[1]}",
+            fill=(30, 30, 30),
+        )
         if self._current_app:
             d.text((20, 50), f"app: {self._current_app}", fill=(30, 30, 30))
-        # 把图标库内容按网格贴到屏幕上，模拟真实 App 界面
         if self._icons:
             from PIL import Image as PILImage
 
@@ -229,7 +265,6 @@ class MockDriver(Driver):
 
     def input_text(self, text: str) -> None:
         self._require_connected()
-        # 不记录原文，只记录长度，避免日志泄露用户输入
         self.actions.append({"action": "input_text", "length": len(text)})
 
     def keyevent(self, key: str | int) -> None:
@@ -250,6 +285,8 @@ class MockDriver(Driver):
     def start_app(self, package: str, activity: str | None = None) -> None:
         self._require_connected()
         self._current_app = package
+        if activity:
+            self._current_activity = activity
         self._installed.add(package)
         self.actions.append({"action": "start_app", "package": package, "activity": activity})
 
@@ -259,7 +296,14 @@ class MockDriver(Driver):
             self._current_app = None
         self.actions.append({"action": "stop_app", "package": package})
 
-    # mock 不产出真实视频，但要让引擎的录屏流程可跑通
+    def clear_app_data(self, package: str) -> None:
+        self._require_connected()
+        self.actions.append({"action": "clear_app_data", "package": package})
+
+    def open_deeplink(self, uri: str, package: str | None = None) -> None:
+        self._require_connected()
+        self.actions.append({"action": "open_deeplink", "uri": uri, "package": package})
+
     def start_recording(self, limit_s: int = 180, bitrate: str = "4M") -> None:
         self._require_connected()
         self.actions.append({"action": "start_recording", "limit_s": limit_s})

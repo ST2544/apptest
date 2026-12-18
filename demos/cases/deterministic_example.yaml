@@ -1,0 +1,66 @@
+name: 首页-搜索
+app: petspace
+package: com.welo.pet
+description: 演示 L1 UI 树 + L2 CV 融合定位、弹窗守护、页面静止等待与 setup/teardown 隔离
+params:
+  keyword: "狗狗"
+
+# 可选：除内置系统权限弹窗外，追加业务级弹窗守护规则
+enable_default_watchers: true
+watchers:
+  - name: 关闭首页运营弹窗
+    selector:
+      content_desc: "关闭"
+  - name: 关闭广告图标兜底
+    element: close_ad
+
+# 前置隔离：清状态后冷启动
+setup:
+  - action: stop_app
+  - action: launch_app
+  - action: wait_stable
+    timeout: 30
+    stable_threshold: 0.05
+    desc: 等待首页首帧渲染稳定
+
+steps:
+  # 推荐写法：同时给 selector(L1) 与 element(L2)，优先走毫秒级 UI 树，失败自动降级到 CV，再失败触发 L3 本地 VL 自愈
+  - action: tap
+    selector:
+      text: "搜索"
+    element: search_btn
+    template_file: "search_btn_F.png"
+    desc: 点击顶部搜索入口
+
+  - action: input
+    selector:
+      class_name: "android.widget.EditText"
+      index: 0
+    text: "{{keyword}}"
+    desc: 输入搜索词
+
+  - action: click
+    selector:
+      text: "搜索"
+    timeout: 5
+    element: search_btn
+    template_file: "search_btn_text.png"
+    desc: 点击搜索按钮
+
+  - action: wait_element
+    selector:
+      class_name: "android.widget.RecyclerView"
+    template: "search_post_card.png"
+    threshold: 0.7
+    timeout: 10
+    desc: 等待结果：优先L1控件列表，L1失败自动切L2模板匹配帖子卡片
+
+  - action: swipe
+    from: [540, 1500]
+    to: [540, 600]
+    duration: 0.4
+    desc: 向上滑动浏览结果列表（已修复 from/to 解析）
+
+# 无论主流程成功或失败都会执行，避免污染下一条用例
+teardown:
+  - action: stop_app

@@ -147,6 +147,8 @@ _ARTIFACT_LABELS = {
     "candidates": "候选元素目录（待审核）",
     "case": "归档用例",
     "instruction": "自然语言意图",
+    "watcher": "弹窗守护记录",
+    "failure_context": "失败现场",
 }
 
 
@@ -159,6 +161,14 @@ def _artifacts_block(artifacts: dict[str, Any] | None, base_dir: Path) -> str:
         if not val:
             continue
         label = _ARTIFACT_LABELS.get(key, key)
+        # dict 型产物（如 watcher summary）直接渲染为可读表格，不当路径
+        if isinstance(val, dict):
+            rows.append(
+                f"<tr><td>{html.escape(label)}</td>"
+                f"<td><pre style='margin:0;max-height:240px'>"
+                f"{html.escape(json.dumps(val, ensure_ascii=False, indent=2))}</pre></td></tr>"
+            )
+            continue
         p = Path(str(val))
         try:
             rel = p.resolve().relative_to(base_dir.resolve()).as_posix()
@@ -190,7 +200,15 @@ def _artifacts_block(artifacts: dict[str, Any] | None, base_dir: Path) -> str:
     )
 
 
-def _step_row(sr: dict[str, Any]) -> str:
+def _rel(path: str, base_dir: Path) -> str:
+    p = Path(path)
+    try:
+        return p.resolve().relative_to(base_dir.resolve()).as_posix()
+    except Exception:
+        return str(p)
+
+
+def _step_row(sr: dict[str, Any], base_dir: Path) -> str:
     idx = sr.get("index", "")
     action = html.escape(str(sr.get("action", "")))
     status, _ = _STATUS_BADGE.get(sr.get("status", "pending"), _STATUS_BADGE["pending"])
@@ -218,6 +236,29 @@ def _step_row(sr: dict[str, Any]) -> str:
             f"tap({point[0]},{point[1]})，候选已存入 "
             f"{html.escape(str(healed.get('candidates', '')))}</span>"
         )
+    # 定位来源层（L1 控件 / L2 CV / 手动坐标 / L3 自愈）
+    layer = extra.get("layer")
+    if layer:
+        notes.append(f"<span class='muted'>定位层：{html.escape(str(layer))}</span>")
+    if extra.get("retried_after_popup"):
+        notes.append("<span class='muted'>弹窗拦截后重试成功</span>")
+    # 失败现场：当前 Activity / UI 树 / logcat
+    fc = extra.get("failure_context") or {}
+    if fc:
+        ctx_bits: list[str] = []
+        act = fc.get("activity")
+        if isinstance(act, dict) and act:
+            ctx_bits.append(
+                "前台：" + html.escape(str(act.get("activity") or act.get("raw", "")))
+            )
+        elif act:
+            ctx_bits.append("前台：" + html.escape(str(act)))
+        for key, label in (("ui_xml", "UI 树 XML"), ("logcat", "logcat")):
+            val = fc.get(key)
+            if val:
+                ctx_bits.append(f"<a href='{html.escape(_rel(str(val), base_dir))}'>{label}</a>")
+        if ctx_bits:
+            notes.append("<span class='muted'>现场：" + " · ".join(ctx_bits) + "</span>")
     note_html = "<br>".join(notes) if notes else "<span class='muted'>-</span>"
 
     return (f"<tr><td>{idx}</td><td><b>{action}</b></td><td>{status}</td>"
@@ -247,7 +288,7 @@ def render_report(result: RunResult, out_path: str | Path) -> Path:
         steps_failed=sum(1 for s in result.steps if s.status == "failed"),
         steps_skipped=sum(1 for s in result.steps if s.status == "skipped"),
         error_block=err_block,
-        step_rows="\n".join(_step_row(s.to_dict()) for s in result.steps),
+        step_rows="\n".join(_step_row(s.to_dict(), Path(out_path).parent) for s in result.steps),
         env_json=html.escape(json.dumps(d.get("settings", {}), ensure_ascii=False, indent=2)),
         generated_at=__import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         stage=__import__("apptest", fromlist=["STAGE"]).STAGE,

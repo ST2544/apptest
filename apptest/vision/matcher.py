@@ -1,12 +1,9 @@
-"""CV 模板匹配。
+"""CV 模板匹配与页面稳定性检测。
 
-为什么不用 Airtest 的 Template：
-1. 需要精确控制阈值、多尺度、灰度、失败调试图；
-2. 需要拿到「最佳得分」用于阈值诊断（模板不匹配时告诉我们差多少）；
-3. 阶段 2 的 VL 兜底需要统一的匹配结果结构（box + score + 来源）。
-
-算法：OpenCV matchTemplate，默认 CCOEFF_NORMED（对光照变化更鲁棒），
-多尺度通过缩放模板搜索，适配不同 DPI 的设备；灰度可显著提速。
+本次改造要点：
+1. 修复 `_cache` 缓存键缺失 `grayscale` 维度的问题（改为 `(path, grayscale)`）；
+2. 使用 `np.fromfile` + `cv2.imdecode` / `cv2.imencode` + `tofile`，彻底兼容 Windows 中文路径；
+3. 新增 `compute_frame_diff()` 计算两帧截图归一化像素差异，支撑 `wait_stable` 页面静止等待。
 """
 
 from __future__ import annotations
@@ -26,10 +23,52 @@ from .registry import Element
 log = get_logger("vision")
 
 
+def _imread_unicode(path: Path, flags: int) -> np.ndarray | None:
+    """兼容 Windows 中文路径的图像读取。"""
+    try:
+        data = np.fromfile(str(path), dtype=np.uint8)
+        if data.size == 0:
+            return None
+        return cv2.imdecode(data, flags)
+    except Exception:
+        return None
+
+
+def _imwrite_unicode(path: Path, img: np.ndarray) -> bool:
+    """兼容 Windows 中文路径的图像写出。"""
+    try:
+        ext = path.suffix or ".png"
+        ok, buf = cv2.imencode(ext, img)
+        if not ok:
+            return False
+        path.parent.mkdir(parents=True, exist_ok=True)
+        buf.tofile(str(path))
+        return True
+    except Exception:
+        return False
+
+
+def compute_frame_diff(path_a: Path, path_b: Path, *, sample_width: int = 360) -> float:
+    """计算两张截图的归一化平均像素差异 (0.0=完全相同, 1.0=完全相反)。"""
+    img_a = _imread_unicode(path_a, cv2.IMREAD_GRAYSCALE)
+    img_b = _imread_unicode(path_b, cv2.IMREAD_GRAYSCALE)
+    if img_a is None or img_b is None:
+        return 1.0
+    if img_a.shape != img_b.shape:
+        return 1.0
+    h, w = img_a.shape[:2]
+    if w > sample_width > 0:
+        nh = max(1, int(round(h * sample_width / w)))
+        img_a = cv2.resize(img_a, (sample_width, nh), interpolation=cv2.INTER_AREA)
+        img_b = cv2.resize(img_b, (sample_width, nh), interpolation=cv2.INTER_AREA)
+    diff = cv2.absdiff(img_a, img_b)
+    return float(np.mean(diff) / 255.0)
+
+
 @dataclass(slots=True)
 class MatchResult:
     found: bool
-    # 匹配中心点（屏幕绝对坐标）
+    # 匹配中心点 (屏幕绝对坐标)
     x: int = 0
     y: int = 0
     # 置信度 0~1
@@ -38,11 +77,11 @@ class MatchResult:
     box: tuple[int, int, int, int] | None = None
     # 命中所用尺度
     scale: float = 1.0
-    # 模板尺寸（缩放后）
+    # 模板尺寸 (缩放后)
     template_size: tuple[int, int] = (0, 0)
     # 本次识别耗时
     elapsed_ms: int = 0
-    # 识别来源：template / vl / manual
+    # 识别来源: ui_tree / template / vl / manual
     source: str = "template"
     element: str = ""
     extra: dict = field(default_factory=dict)
@@ -67,20 +106,21 @@ class MatchResult:
 class TemplateMatcher:
     def __init__(self, settings: VisionSettings) -> None:
         self.s = settings
-        self._cache: dict[Path, np.ndarray] = {}
+        # 修复：缓存键同时包含路径与灰度模式，避免同一模板跨模式串图
+        self._cache: dict[tuple[Path, bool], np.ndarray] = {}
 
     # ---------- 模板 ----------
 
     def load_template(self, path: Path, *, grayscale: bool) -> np.ndarray:
-        key = path
+        key = (path, bool(grayscale))
         if key in self._cache:
             return self._cache[key]
         if not path.exists():
-            raise VisionError(f"模板图片不存在：{path}")
-        # UNCHANGED 读取以便检测 alpha 通道
-        img = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+            raise VisionError(f"模板图片不存在: {path}")
+        # UNCHANGED 读取以便检测 alpha 通道，并兼容中文路径
+        img = _imread_unicode(path, cv2.IMREAD_UNCHANGED)
         if img is None:
-            raise VisionError(f"模板图片无法解码：{path}")
+            raise VisionError(f"模板图片无法解码: {path}")
         if img.ndim == 3 and img.shape[2] == 4:
             # 透明背景合成到白底，避免透明像素被当作黑色干扰匹配
             alpha = img[:, :, 3:4].astype(np.float32) / 255.0
@@ -111,9 +151,9 @@ class TemplateMatcher:
         scales = self.s.scales if multi else [1.0]
 
         flag = cv2.IMREAD_GRAYSCALE if use_gray else cv2.IMREAD_COLOR
-        screen = cv2.imread(str(screen_path), flag)
+        screen = _imread_unicode(screen_path, flag)
         if screen is None:
-            raise VisionError(f"屏幕截图无法解码：{screen_path}")
+            raise VisionError(f"屏幕截图无法解码: {screen_path}")
 
         template = self.load_template(element.image_path, grayscale=use_gray)
         th_h, th_w = template.shape[:2]
@@ -196,7 +236,7 @@ class TemplateMatcher:
     ) -> Path | None:
         """把最佳候选位置画出来，方便人工判断「差多少」。"""
         try:
-            img = cv2.imread(str(screen_path), cv2.IMREAD_COLOR)
+            img = _imread_unicode(screen_path, cv2.IMREAD_COLOR)
             if img is None:
                 return None
             if result.box:
@@ -205,12 +245,18 @@ class TemplateMatcher:
                 cv2.rectangle(img, (l, t), (r, b), color, 3)
                 label = f"{element.name} {result.score:.3f} < {result.extra.get('threshold')}"
                 cv2.putText(
-                    img, label, (max(0, l), max(20, t - 8)),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2, cv2.LINE_AA,
+                    img,
+                    label,
+                    (max(0, l), max(20, t - 8)),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.7,
+                    color,
+                    2,
+                    cv2.LINE_AA,
                 )
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            cv2.imwrite(str(out_path), img)
-            return out_path
+            if _imwrite_unicode(out_path, img):
+                return out_path
+            return None
         except Exception as exc:  # pragma: no cover
             log.warning("保存识别调试图失败", ctx={"error": str(exc)})
             return None
@@ -229,7 +275,7 @@ def find_element(
     if raise_on_missing and not result.found:
         dbg = None
         if debug_dir and matcher.s.save_failure_debug_image:
-            p = debug_dir / f"notfound_{element.app}_{element.name}_{int(time.time()*1000)}.png"
+            p = debug_dir / f"notfound_{element.app}_{element.name}_{int(time.time() * 1000)}.png"
             saved = matcher.save_debug_image(screen_path, element, result, p)
             dbg = str(saved) if saved else None
         raise ElementNotFoundError(

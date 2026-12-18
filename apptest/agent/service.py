@@ -18,6 +18,7 @@ from ..driver import Driver, create_driver
 from ..runner.case_parser import CaseParser, TestCase
 from ..runner.engine import Runner, RunResult
 from ..vision.candidates import CandidateSession
+from ..vision.matcher import MatchResult, TemplateMatcher, find_element
 from ..vision.registry import ElementRegistry
 from .client import LLMClient
 from .detector import ElementDetector
@@ -164,10 +165,26 @@ class AgentService:
     # ---------- 视觉自愈 ----------
 
     def _heal(self, tc: TestCase, step, sr, shots: Path) -> dict[str, Any] | None:
-        """元素匹配失败时，让视觉模型看图定位 → 裁剪入库 → 用坐标重试一次。"""
+        """失败自愈（小模型环境版）。
+
+        设计原则：本地开源小模型（4B 级）报的精确框坐标不可信，不能拿它的
+        center() 直接 tap，否则容易点偏。因此这里的职责拆分是：
+
+        1. 视觉模型只负责「语义确认」：目标在不在当前屏幕（found=true）。
+           它返回的 box 仅作参考，不作为点击依据。
+        2. 真正决定点哪里的，回退给 CV 模板匹配（find_element）：
+           - 目标元素已在图标库 → 直接在新截图上重新做模板匹配，命中就点；
+           - 目标元素不在图标库 → 不再用模型坐标硬点，只把候选裁进候选库，
+             返回未自愈，避免点错位置污染测试结果。
+        """
         if self.session is None:
-            self.session = self.detector.new_session(tc.app or self.app or "demo", session_id=self.run_id)
+            self.session = self.detector.new_session(
+                tc.app or self.app or "demo", session_id=self.run_id
+            )
         target = step.element or step.desc or step.action
+        action = step.action
+
+        # ---------- 第一步：模型只确认「在不在」，不取它的坐标 ----------
         try:
             shot = self.driver.screenshot(shots / f"heal{step.index}_{step.action}.png")
             cand = self.detector.locate(
@@ -181,44 +198,95 @@ class AgentService:
             log.warning("视觉自愈失败", ctx={"step": step.index, "error": str(exc)[:200]})
             return None
         if cand is None:
+            log.info("自愈：模型判断目标不在当前屏幕，放弃", ctx={"step": step.index, "target": target})
             return None
 
-        x, y = cand.center()
-        action = step.action
+        # ---------- 第二步：坐标交回 CV，而不是用模型框中心点 ----------
+        # 纯确认类动作：模型已看到，等价于等待/断言成功，无需点击、无需 CV。
+        if action in {"wait_element", "assert_exists"}:
+            return self._heal_confirm(step, cand, source="vl-confirm")
+        if action == "assert_not_exists":
+            # 「不应存在」被模型看到了，断言反而失败，不自愈。
+            return None
+
+        # 可点击动作：优先在图标库里找该元素，用 CV 在新截图上重新定位。
+        el = None
+        if step.element:
+            el = self.registry.try_get(step.element, app=tc.app or None)
+
+        m: MatchResult | None = None
+        if el is not None:
+            try:
+                m = find_element(TemplateMatcher(self.s.vision), shot, el)
+            except AppTestError as exc:
+                log.warning("自愈：CV 重新匹配失败", ctx={"step": step.index, "error": str(exc)[:200]})
+                m = None
+
+        if m is None or not m.found:
+            # 图标库里没有 / CV 也没匹配上：小模型坐标不可信，不硬点。
+            # 候选已由 detector.locate 裁进候选库，等人工审核入库后下次即可 CV 命中。
+            log.info(
+                "自愈：模型确认目标存在，但图标库无此元素或 CV 未命中，放弃自动点击",
+                ctx={"step": step.index, "target": target, "candidate": str(self.session.dir / cand.image)},
+            )
+            return {
+                "healed": False,
+                "element": cand.name,
+                "box": list(cand.box),
+                "confidence": round(cand.confidence, 3),
+                "candidates": str(self.session.dir),
+                "note": "模型确认目标存在，但本地小模型坐标不可信且图标库无匹配模板，"
+                        "未自动点击；候选已存候选库，请审核入库后由 CV 定位。",
+            }
+
+        # ---------- 第三步：CV 命中，用 CV 的坐标执行动作 ----------
         try:
             if action == "input":
-                self.driver.tap(x, y)
+                self.driver.tap(m.x, m.y)
                 self.driver.wait(0.6)
                 self.driver.input_text(step.text or "")
             elif action == "long_tap":
-                self.driver.long_tap(x, y, duration=step.duration)
-            elif action in {"wait_element", "assert_exists"}:
-                # 已经看到了，等价于等待/断言成功，无需点击
-                pass
-            elif action == "assert_not_exists":
-                return None
+                self.driver.long_tap(m.x, m.y, duration=step.duration)
             else:
-                self.driver.tap(x, y)
+                self.driver.tap(m.x, m.y)
         except AppTestError as exc:
             log.warning("自愈动作执行失败", ctx={"step": step.index, "error": str(exc)[:200]})
             return None
 
         log.info(
-            "视觉自愈成功",
+            "视觉自愈成功（CV 重新定位）",
             ctx={
                 "step": step.index,
                 "action": action,
-                "element": cand.name,
-                "tap": [x, y],
-                "candidate": str(self.session.dir / cand.image),
+                "element": el.key if el else cand.name,
+                "tap": [m.x, m.y],
+                "score": round(m.score, 4),
             },
+        )
+        return {
+            "healed": True,
+            "element": el.key if el else cand.name,
+            "box": list(m.box or cand.box),
+            "tap": [m.x, m.y],
+            "score": round(m.score, 4),
+            "confidence": round(cand.confidence, 3),
+            "source": "cv-after-vl-confirm",
+            "candidates": str(self.session.dir),
+            "note": "模型确认目标存在，CV 在新截图上重新匹配成功后点击。",
+        }
+
+    def _heal_confirm(self, step, cand, *, source: str) -> dict[str, Any]:
+        """纯确认类动作（wait_element / assert_exists）：模型已看到，无需点击。"""
+        log.info(
+            "视觉自愈成功（模型确认存在）",
+            ctx={"step": step.index, "action": step.action, "element": cand.name},
         )
         return {
             "healed": True,
             "element": cand.name,
             "box": list(cand.box),
-            "tap": [x, y],
             "confidence": round(cand.confidence, 3),
+            "source": source,
             "candidates": str(self.session.dir),
-            "note": "元素未命中图标库，已由视觉模型定位并裁入候选库，请审核后入库",
+            "note": "模型确认目标已出现在屏幕，等待/断言视为通过。",
         }

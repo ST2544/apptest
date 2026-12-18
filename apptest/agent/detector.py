@@ -20,8 +20,14 @@ log = get_logger("agent.detector")
 
 def _screen_size(screen: Path) -> tuple[int, int]:
     import cv2
+    import numpy as np
 
-    img = cv2.imread(str(screen))
+    # 兼容中文/非 ASCII 路径：np.fromfile + imdecode，避免 cv2.imread 返回 None
+    try:
+        data = np.fromfile(str(screen), dtype=np.uint8)
+        img = cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
+    except OSError:
+        img = None
     if img is None:
         raise LLMError(f"截图无法解码：{screen}")
     h, w = img.shape[:2]

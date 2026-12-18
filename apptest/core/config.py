@@ -137,6 +137,17 @@ class RuntimeSettings:
     video_bitrate: str = "4M"
     # screenrecord 单次最长 180 秒，超过会自动分段（当前仅在超时后提示）
     video_time_limit: int = 180
+    # ---------- 页面静止检测（替代硬 sleep） ----------
+    # 动作后是否等待页面静止（UI 树连续稳定）；无 u2 时自动降级为固定等待
+    wait_idle_after_action: bool = True
+    # 单次等待静止的最长秒数
+    idle_timeout: float = 8.0
+    # 判定静止所需连续稳定轮数
+    idle_stable_rounds: int = 2
+    # 轮询间隔（秒）
+    idle_interval: float = 0.4
+    # 无 u2 时的兜底固定等待（秒）
+    idle_fallback_sleep: float = 0.8
 
 
 @dataclass(slots=True)
@@ -192,7 +203,9 @@ class Settings:
         )
 
         threshold = e.get_float("APPTEST_MATCH_THRESHOLD", 0.80)
-        scales_raw = e.get_list("APPTEST_MATCH_SCALES", ["1.0"])
+        # 默认开启多尺度：真机分辨率与截图设备不一致时，单尺度容易失配。
+        # 如需关闭，在 .env 里显式设 APPTEST_MATCH_SCALES=1.0。
+        scales_raw = e.get_list("APPTEST_MATCH_SCALES", ["0.9", "0.95", "1.0", "1.05", "1.1"])
         try:
             scales = [float(s) for s in scales_raw]
         except ValueError:
@@ -227,6 +240,11 @@ class Settings:
             record_video=e.get_bool("APPTEST_RECORD_VIDEO", True),
             video_bitrate=e.get_str("APPTEST_VIDEO_BITRATE", "4M"),
             video_time_limit=e.get_int("APPTEST_VIDEO_TIME_LIMIT", 180),
+            wait_idle_after_action=e.get_bool("APPTEST_WAIT_IDLE_AFTER_ACTION", True),
+            idle_timeout=e.get_float("APPTEST_IDLE_TIMEOUT", 8.0),
+            idle_stable_rounds=e.get_int("APPTEST_IDLE_STABLE_ROUNDS", 2),
+            idle_interval=e.get_float("APPTEST_IDLE_INTERVAL", 0.4),
+            idle_fallback_sleep=e.get_float("APPTEST_IDLE_FALLBACK_SLEEP", 0.8),
         )
 
         llm = LLMSettings(
@@ -326,6 +344,11 @@ def as_public_dict(s: Settings) -> dict[str, Any]:
             "case_timeout": s.runtime.case_timeout,
             "step_timeout": s.runtime.step_timeout,
             "record_video": s.runtime.record_video,
+            "wait_idle_after_action": s.runtime.wait_idle_after_action,
+            "idle_timeout": s.runtime.idle_timeout,
+            "idle_stable_rounds": s.runtime.idle_stable_rounds,
+            "idle_interval": s.runtime.idle_interval,
+            "idle_fallback_sleep": s.runtime.idle_fallback_sleep,
         },
         "llm": {
             "model": s.llm.model or "-",
